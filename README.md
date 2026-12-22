@@ -1,6 +1,6 @@
 # Basket
 
-Personal inflation calculator. Enter your monthly spending by category and it reweights official BLS CPI series into your personal 12-month inflation rate, rendered as a live receipt.
+Personal inflation calculator. Enter your monthly spending by category and it reweights official BLS CPI series into your personal 12-month inflation rate, shown as a basket lifted by balloons against the headline CPI line, with an itemized receipt.
 
 Your rate = sum(spend_i × pct_i) / sum(spend_i), using category-level 12-month changes. The gap vs headline CPI-U shows how far your basket drifts from the average household's weights.
 

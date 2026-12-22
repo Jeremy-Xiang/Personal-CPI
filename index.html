@@ -3,174 +3,189 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Basket — your personal inflation rate</title>
+<title>Basket: your personal inflation rate</title>
 <meta name="description" content="The headline CPI is an average of 90,000 prices weighted by a household that isn't yours. Enter your monthly spending and Basket computes your personal 12-month inflation rate from BLS category-level data.">
+<meta name="theme-color" content="#1733B8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --counter:#1C2340;
-  --counter-deep:#141A31;
-  --panel:#262E52;
-  --line:#38426E;
-  --text:#ECEEF6;
-  --muted:#99A2C4;
-  --paper:#FBFAF3;
-  --ink:#1F201C;
-  --ink-soft:#6E6F66;
-  --sticker:#FF5238;
-  --sticker-deep:#D93B24;
-  --up:#FF9B85;
-  --down:#6FE0A8;
-  --mono:'Courier Prime',monospace;
-  --disp:'Anton',sans-serif;
-  --body:'Karla',system-ui,sans-serif;
+  --sky-hi:#1733B8;
+  --sky-lo:#3D63F2;
+  --sheet:#EEF1F9;
+  --ink:#111A4A;
+  --ink-soft:#56608F;
+  --rule:#CDD4EA;
+  --headline:#FFD84A;
+  --hot:#FF4B2E;
+  --hot-text:#C9321A;
+  --fell:#0B7F58;
+  --paper:#FFFFFF;
+  --mono:'Courier Prime','Courier New',monospace;
+  --disp:'Anton','Impact','Haettenschweiler','Arial Narrow',sans-serif;
+  --body:'Karla',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --stageH:50svh;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--counter);color:var(--text);font-family:var(--body);font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-/* checkout atmosphere: overhead fluorescent glow, floor gradient, faint halftone */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    radial-gradient(1000px 420px at 60% -160px, rgba(255,82,56,.10), transparent 60%),
-    linear-gradient(180deg, transparent 55%, rgba(0,0,0,.35) 100%);}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
-  background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);background-size:22px 22px}
-.wrap{max-width:1100px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+html{scroll-padding-top:calc(var(--stageH) + 16px)}
+body{background:var(--sheet);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky-lo);outline-offset:3px;border-radius:4px}
 
-@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-.rise{opacity:0;animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
-.d1{animation-delay:.05s}.d2{animation-delay:.15s}.d3{animation-delay:.26s}.d4{animation-delay:.38s}
-@media (prefers-reduced-motion: reduce){
-  .rise{animation:none;opacity:1}
-  *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
-}
+.page{display:grid;grid-template-columns:minmax(0,1fr)}
+.intro{padding:18px 20px 16px}
+.mark{font-family:var(--disp);font-size:20px;letter-spacing:.02em;line-height:1;color:var(--sky-hi)}
+h1{font-family:var(--disp);font-weight:400;font-size:clamp(30px,7.6vw,44px);line-height:1.04;letter-spacing:.005em;margin-top:10px;max-width:15em}
+.sub{color:var(--ink-soft);max-width:34em;font-size:16px;margin-bottom:26px}
+.sub b{color:var(--ink);font-weight:700}
 
-header{padding:50px 0 24px}
-.tag{display:inline-block;font-family:var(--disp);font-size:13px;letter-spacing:.14em;text-transform:uppercase;background:var(--sticker);color:#fff;padding:5px 12px 4px;transform:rotate(-2deg);border-radius:2px;box-shadow:0 4px 10px rgba(0,0,0,.35), inset 0 -2px 0 var(--sticker-deep)}
-/* decode (text scramble) — lifted from FABLE 25 · 68-decode */
-.decode{display:inline-flex;cursor:default}
-.decode .ch{display:inline-block;white-space:pre;transition:color .08s linear}
-.tag .decode .ch.scrambling{color:rgba(255,255,255,.5)}
-h1{font-family:var(--disp);font-weight:400;font-size:clamp(40px,6.5vw,68px);line-height:1.02;margin:16px 0 12px;text-transform:uppercase;letter-spacing:.01em}
-h1 .hl{color:var(--sticker)}
-.sub{color:var(--muted);max-width:640px;font-size:16px}
-.sub b{color:var(--text)}
+/* ---------- the sky: your basket against the headline ---------- */
+.stage{position:sticky;top:0;z-index:5;height:var(--stageH);min-height:300px;overflow:hidden;
+  background:linear-gradient(180deg,var(--sky-hi),var(--sky-lo));color:#fff;
+  -webkit-user-select:none;user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.readout{position:absolute;left:16px;top:12px;right:56px;pointer-events:none;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.readout .k{font-size:12.5px;font-weight:600;opacity:.85;grid-column:2;align-self:end}
+.readout .n{font-family:var(--disp);font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums;grid-row:1 / span 2}
+.readout .d{font-size:12.5px;line-height:1.3;grid-column:2;align-self:start}
+.readout .d b{color:var(--headline);font-weight:700}
+.readout .vs{display:none}
+.month{position:absolute;left:16px;bottom:9px;font-size:12.5px;font-weight:600;pointer-events:none;opacity:.92}
+.month.warn{background:var(--headline);color:var(--ink);opacity:1;padding:3px 8px;border-radius:4px;right:60px;bottom:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-.duel{display:flex;margin:28px 0 32px;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.35)}
-.duel>div{flex:1;padding:18px 22px;background:linear-gradient(180deg,var(--panel), #262E38)}
-.duel>div+div{border-left:1px solid var(--line)}
-.duel .k{font-family:var(--disp);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.duel .n{font-family:var(--disp);font-size:clamp(32px,4.5vw,48px);line-height:1.15}
-.duel .n.you{color:var(--sticker);text-shadow:0 0 26px rgba(255,82,56,.35)}
-.duel .d{font-size:12.5px;color:var(--muted)}
-.duel .gap b{color:var(--sticker)}
-@media(max-width:640px){.duel{flex-direction:column}.duel>div+div{border-left:none;border-top:1px solid var(--line)}}
+/* ---------- controls ---------- */
+.controls{padding:22px 20px 8px}
+h2{font-family:var(--disp);font-weight:400;font-size:26px;line-height:1.1;letter-spacing:.01em}
+.hint{color:var(--ink-soft);font-size:14.5px;margin:8px 0 16px;max-width:36em}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.presets button{font-weight:700;font-size:14px;background:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;transition:background .15s,color .15s}
+.presets button:hover{background:rgba(17,26,74,.08)}
+.presets button.on{background:var(--ink);color:#fff}
 
-main{display:grid;grid-template-columns:1fr 410px;gap:34px;padding-bottom:80px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-
-.controls h2{font-family:var(--disp);font-weight:400;font-size:22px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
-.controls .hint{color:var(--muted);font-size:13.5px;margin-bottom:16px}
-.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.presets button{font-family:var(--body);font-weight:700;font-size:12.5px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 15px;cursor:pointer;transition:all .15s}
-.presets button:hover{color:var(--text);border-color:var(--sticker);transform:translateY(-1px)}
-.presets button.on{background:var(--sticker);border-color:var(--sticker);color:#fff;box-shadow:0 6px 16px rgba(255,82,56,.3)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--sticker);outline-offset:2px}
-
-.cat{background:linear-gradient(180deg,var(--panel), #27303A);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px;transition:transform .18s, border-color .18s, box-shadow .18s}
-.cat:hover{transform:translateY(-2px);border-color:#4C5A68;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.cat{padding:13px 8px 12px;margin:0 -8px;box-shadow:inset 0 -1px 0 var(--rule);scroll-margin-top:calc(var(--stageH) + 16px);transition:background .15s}
+.cat.hi{background:#fff}
 .cat .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.cat .name{font-weight:700;font-size:14.5px}
-.cat .infl{font-family:var(--mono);font-size:13px;font-weight:700}
-.infl.up{color:var(--up)}.infl.down{color:var(--down)}
-.cat .row{display:flex;align-items:center;gap:12px;margin-top:9px}
-input[type=range]{flex:1;accent-color:var(--sticker);height:4px}
-.amt{font-family:var(--mono);font-weight:700;font-size:14px;width:90px;text-align:right;background:var(--counter-deep);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:6px 9px}
-.amt:focus{border-color:var(--sticker)}
+.cat .name{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:9px}
+.cat .dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(17,26,74,.55)}
+.cat .dot.bag{border-radius:3px 3px 6px 6px}
+.cat .infl{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat .infl small{font-weight:500;font-size:12.5px;color:var(--ink-soft)}
+.infl.hot{color:var(--hot-text)}.infl.fell{color:var(--fell)}
+.cat .row{display:flex;align-items:center;gap:14px;margin-top:8px}
 
-/* ---------- the 3D receipt (signature) ---------- */
-.till{position:sticky;top:22px;perspective:1100px}
-.receipt{position:relative;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:13.5px;line-height:1.5;
-  padding:28px 24px 36px;transform-style:preserve-3d;
-  transition:transform .2s ease-out, box-shadow .3s;will-change:transform;
-  box-shadow:0 30px 60px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35);
+input[type=range]{flex:1;min-width:0;height:28px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--sky-lo) var(--p),var(--rule) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--sky-lo) var(--p),var(--rule) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 2px 5px rgba(17,26,74,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 2px 5px rgba(17,26,74,.25)}
+.amt{font-family:var(--mono);font-weight:700;font-size:15px;width:92px;text-align:right;background:#fff;border:1.5px solid var(--rule);border-radius:8px;padding:7px 10px}
+.amt:focus{border-color:var(--ink)}
+.method{color:var(--ink-soft);font-size:14px;margin-top:16px;max-width:36em}
+.method code{font-family:var(--mono);color:var(--ink);font-size:13.5px}
+
+/* ---------- receipt ---------- */
+.till{padding:26px 20px 56px}
+.receipt{position:relative;max-width:400px;background:var(--paper);color:#1F201C;font-family:var(--mono);font-size:13.5px;line-height:1.5;
+  padding:26px 22px 34px;filter:drop-shadow(0 14px 22px rgba(17,26,74,.16));
   clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),97.5% 100%,95% calc(100% - 9px),92.5% 100%,90% calc(100% - 9px),87.5% 100%,85% calc(100% - 9px),82.5% 100%,80% calc(100% - 9px),77.5% 100%,75% calc(100% - 9px),72.5% 100%,70% calc(100% - 9px),67.5% 100%,65% calc(100% - 9px),62.5% 100%,60% calc(100% - 9px),57.5% 100%,55% calc(100% - 9px),52.5% 100%,50% calc(100% - 9px),47.5% 100%,45% calc(100% - 9px),42.5% 100%,40% calc(100% - 9px),37.5% 100%,35% calc(100% - 9px),32.5% 100%,30% calc(100% - 9px),27.5% 100%,25% calc(100% - 9px),22.5% 100%,20% calc(100% - 9px),17.5% 100%,15% calc(100% - 9px),12.5% 100%,10% calc(100% - 9px),7.5% 100%,5% calc(100% - 9px),2.5% 100%,0 calc(100% - 9px))}
-/* paper grain */
-.receipt::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
-  background:repeating-linear-gradient(0deg, rgba(0,0,0,.014) 0 2px, transparent 2px 4px)}
-.receipt .shop{text-align:center;font-weight:700;font-size:17px;letter-spacing:.3em;transform:translateZ(18px)}
-.receipt .meta{text-align:center;color:var(--ink-soft);font-size:11.5px;margin-bottom:12px}
+.till-wrap{filter:drop-shadow(0 14px 22px rgba(17,26,74,.16))}
+.till-wrap .receipt{filter:none}
+.receipt .shop{text-align:center;font-weight:700;font-size:17px;letter-spacing:.3em}
+.receipt .meta{text-align:center;color:#6E6F66;font-size:11.5px;margin-bottom:12px}
 .rline{display:flex;justify-content:space-between;gap:8px}
 .rline .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rline .r{white-space:nowrap}
-.rline.faint{color:var(--ink-soft);font-size:11.5px;padding-left:12px}
+.rline.faint{color:#6E6F66;font-size:11.5px;padding-left:12px}
 .rule{border-top:1px dashed #B9B8AC;margin:10px 0}
 .rline.total{font-weight:700;font-size:14.5px}
 .rline.rate{font-weight:700;font-size:15px;align-items:center;margin:4px 0}
-.rline.rate .r{background:var(--sticker);color:#fff;padding:3px 9px;transform:translateZ(26px) rotate(-2deg);display:inline-block;
-  box-shadow:0 6px 14px rgba(0,0,0,.28), inset 0 -2px 0 var(--sticker-deep);border-radius:2px;font-size:16px}
-@keyframes stickerPop{0%{transform:translateZ(26px) rotate(-2deg) scale(1)}40%{transform:translateZ(40px) rotate(-3deg) scale(1.14)}100%{transform:translateZ(26px) rotate(-2deg) scale(1)}}
-.rline.rate .r.pop{animation:stickerPop .4s cubic-bezier(.2,.8,.3,1.4)}
-.rline.head .r,.rline.head .l{color:var(--ink-soft)}
-.barcode{margin-top:16px;height:40px;transform:translateZ(10px);
-  background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 9px,var(--ink) 9px 12px,transparent 12px 14px);opacity:.85}
-.receipt .thanks{text-align:center;color:var(--ink-soft);font-size:11.5px;margin-top:9px}
-/* print-on-load stagger */
-.printing .pline{opacity:0;animation:rise .4s ease forwards;animation-delay:calc(var(--i) * 55ms)}
+.rline.rate .r{background:var(--sky-hi);color:#fff;padding:3px 9px;border-radius:2px;font-size:16px}
+.rline.head .r,.rline.head .l{color:#6E6F66}
+.barcode{margin-top:16px;height:38px;opacity:.85;
+  background:repeating-linear-gradient(90deg,#1F201C 0 2px,transparent 2px 4px,#1F201C 4px 5px,transparent 5px 9px,#1F201C 9px 12px,transparent 12px 14px)}
+.receipt .thanks{text-align:center;color:#6E6F66;font-size:11.5px;margin-top:9px}
 
-footer{border-top:1px solid var(--line);padding:20px 0 46px;color:var(--muted);font-size:13px}
-footer .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-footer a{color:var(--sticker)}
+footer{border-top:1px solid var(--rule);padding:18px 20px 40px;color:var(--ink-soft);font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+
+@media (max-height:520px) and (max-width:959px){
+  :root{--stageH:0px}
+  .stage{position:relative;height:320px}
+}
+
+@media (min-width:960px){
+  :root{--stageH:0px}
+  html{scroll-padding-top:24px}
+  .page{grid-template-columns:minmax(0,1.18fr) minmax(400px,.82fr)}
+  .stage{grid-column:1;grid-row:1 / span 5;height:100vh;align-self:start}
+  .intro,.controls,.till,footer{grid-column:2}
+  .intro{padding:44px 44px 0}
+  .controls{padding:16px 44px 8px}
+  .till{padding:30px 44px 60px}
+  footer{padding:18px 44px 44px}
+  h1{font-size:clamp(34px,3.1vw,50px)}
+  .readout{left:36px;top:32px;right:auto;display:block}
+  .readout .k{font-size:15px}
+  .readout .n{font-size:clamp(84px,9vw,132px);line-height:1}
+  .readout .d{font-size:17px;max-width:17em;margin-top:6px}
+  .month{left:36px;bottom:26px;font-size:14px}
+  .month.warn{right:auto;bottom:24px}
+  .cat{scroll-margin-top:30vh}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <span class="tag rise d1"><span class="decode" data-text="Personal CPI">Personal CPI</span></span>
-    <h1 class="rise d2">The headline inflation rate<br>isn't <span class="hl">your</span> inflation rate.</h1>
-    <p class="sub rise d3">CPI-U averages price changes across a household that spends like the whole country: a bit of everything, weighted by national survey data. You don't spend like that. <b>Set your monthly budget below</b> and Basket reweights official BLS category data into the 12-month rate you actually pay.</p>
-  </div>
-</header>
+<div class="page">
+  <header class="intro">
+    <div class="mark">Basket</div>
+    <h1>The headline inflation rate isn't your inflation rate.</h1>
+  </header>
 
-<div class="wrap">
-  <div class="duel rise d4" role="status" aria-live="polite">
-    <div><div class="k">Your rate</div><div class="n you" id="youRate">—</div><div class="d">weighted by your basket</div></div>
-    <div><div class="k">Headline CPI-U</div><div class="n" id="headRate">—</div><div class="d">all items, 12-month</div></div>
-    <div><div class="k">The gap</div><div class="n" id="gapRate">—</div><div class="d gap" id="gapText"></div></div>
-  </div>
-</div>
+  <section class="stage" id="stage" aria-label="Your inflation rate against the headline rate">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="readout" role="status" aria-live="polite">
+      <div class="k">Your inflation rate</div>
+      <div class="n" id="youRate">n/a</div>
+      <div class="d" id="gapText"></div>
+      <div class="vs sr">Headline CPI-U <span id="headRate"></span>. Gap <span id="gapRate"></span>.</div>
+    </div>
+    <div class="month" id="dataStamp"></div>
+  </section>
 
-<main class="wrap">
-  <div class="controls rise d4">
+  <section class="controls">
+    <p class="sub">CPI-U averages price changes across a household that spends like the whole country. You don't spend like that. <b>Set your monthly budget</b> and Basket reweights official BLS category data into the 12-month rate you actually pay.</p>
     <h2>Your monthly spending</h2>
-    <p class="hint">Slide or type dollar amounts. Categories map to official CPI series; the 12-month change for each is shown on the right of its name.</p>
+    <p class="hint">Each balloon is one category. Bigger means more of your budget. Redder means its price is rising faster than the headline, paler means slower. A category whose price fell hangs below as a weight.</p>
     <div class="presets" id="presets">
-      <button data-p="student" class="on">College student</button>
-      <button data-p="grad">First job</button>
-      <button data-p="zero">Clear all</button>
+      <button data-p="student" class="on" aria-pressed="true">College student</button>
+      <button data-p="grad" aria-pressed="false">First job</button>
+      <button data-p="zero" aria-pressed="false">Clear all</button>
     </div>
     <div id="cats"></div>
-  </div>
+    <p class="method">How it's worked out: <code>your rate = sum(spend × change) / sum(spend)</code>, using each category's 12-month change from its BLS CPI series.</p>
+  </section>
 
-  <aside class="till rise d4">
-    <div class="receipt printing" id="receipt"></div>
+  <aside class="till" aria-label="Receipt">
+    <div class="till-wrap"><div class="receipt" id="receipt"></div></div>
   </aside>
-</main>
 
-<footer>
-  <div class="wrap">
-    <span>Built by Jeremy Xiang · data: U.S. Bureau of Labor Statistics CPI series</span>
-    <span id="dataStamp"></span>
-  </div>
-</footer>
+  <footer>
+    <span>Built by Jeremy Xiang. Data: U.S. Bureau of Labor Statistics CPI series.</span>
+    <span id="footStamp"></span>
+  </footer>
+</div>
 
 <script>
 /* Fallback snapshot. Approximate 12-month changes; run update-data.mjs to
    regenerate data.json from the live BLS API before deploying. */
 const SNAPSHOT = {
-  asOf: "Sep 2025 (approx. snapshot — run update script)",
+  asOf: "Sep 2025 (approximate snapshot, not live BLS data)",
+  fallback: true,
   headline: 3.0,
   categories: [
     {id:"rent",  name:"Rent",                   series:"CUUR0000SEHA",   pct: 3.5, def:{student:950,  grad:1900}},
@@ -187,44 +202,56 @@ const SNAPSHOT = {
     {id:"air",   name:"Airfare & travel",       series:"CUUR0000SETG01", pct: 1.2, def:{student:40,   grad:120}}
   ]
 };
+const SHORT = {rent:"Rent",groc:"Groceries",dine:"Dining",gas:"Gas",elec:"Power",net:"Phone",tuit:"Tuition",med:"Medical",ins:"Insurance",appr:"Clothes",rec:"Fun",air:"Travel"};
 
 let DATA = SNAPSHOT;
 let spend = {};
-let firstPrint = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt$ = n => "$" + n.toLocaleString("en-US",{maximumFractionDigits:0});
 const fmt$2 = n => "$" + n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-
-/* ---------- 3D pointer tilt on the receipt ---------- */
-const till = document.querySelector(".till");
+const fmtPct = p => (p>=0?"+":"\u2212") + Math.abs(p).toFixed(2) + "%";
 const receiptEl = document.getElementById("receipt");
-if(!reduced && matchMedia("(pointer:fine)").matches){
-  till.addEventListener("mousemove",e=>{
-    const r = receiptEl.getBoundingClientRect();
-    const x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
-    receiptEl.style.transform = `rotateX(${(-y*8).toFixed(2)}deg) rotateY(${(x*10).toFixed(2)}deg) translateZ(6px)`;
-  });
-  till.addEventListener("mouseleave",()=>{ receiptEl.style.transform=""; });
+
+/* ---------- the calculation (unchanged) ---------- */
+function compute(){
+  const cats = DATA.categories;
+  const total = cats.reduce((s,c)=>s+spend[c.id],0);
+  const inflTax = cats.reduce((s,c)=>s+spend[c.id]*c.pct/100,0);
+  const myRate = total>0 ? inflTax/total*100 : 0;
+  const gap = myRate - DATA.headline;
+  return {cats,total,inflTax,myRate,gap};
 }
+
+/* colour of a category relative to the headline: pale = cooler, yellow = on it, red = hotter */
+function mix(a,b,t){ return [0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t)); }
+function catRGB(pct){
+  const d = pct - DATA.headline;
+  const Y=[255,216,74], W=[244,247,255], R=[255,75,46], M=[196,24,92];
+  if(d<0) return mix(Y,W,Math.min(1,-d/4));
+  if(d<=8) return mix(Y,R,d/8);
+  return mix(R,M,Math.min(1,(d-8)/26));
+}
+const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
 
 function buildControls(){
   const box = document.getElementById("cats");
   box.innerHTML = DATA.categories.map(c=>{
-    const dir = c.pct >= 0 ? "up":"down";
-    const sign = c.pct >= 0 ? "+":"";
-    return `<div class="cat">
+    const cls = c.pct < 0 ? "fell" : (c.pct > DATA.headline ? "hot" : "");
+    const max = c.id==='rent'?3000:c.id==='tuit'?2500:800;
+    return `<div class="cat" data-id="${c.id}">
       <div class="top">
-        <span class="name">${c.name}</span>
-        <span class="infl ${dir}">${sign}${c.pct.toFixed(1)}% / 12 mo</span>
+        <span class="name"><span class="dot${c.pct<0?" bag":""}" style="background:${rgb(catRGB(c.pct))}"></span>${c.name}</span>
+        <span class="infl ${cls}">${fmtPct(c.pct)} <small>in 12 months</small></span>
       </div>
       <div class="row">
-        <input type="range" min="0" max="${c.id==='rent'?3000:c.id==='tuit'?2500:800}" step="10"
+        <input type="range" min="0" max="${max}" step="10"
                value="${spend[c.id]}" data-id="${c.id}" aria-label="${c.name} monthly spending">
         <input type="text" class="amt" inputmode="numeric" value="${fmt$(spend[c.id])}" data-id="${c.id}" aria-label="${c.name} amount">
       </div>
     </div>`;
   }).join("");
   box.querySelectorAll("input[type=range]").forEach(r=>{
+    paintRange(r);
     r.addEventListener("input",()=>{ setSpend(r.dataset.id, +r.value, r); });
   });
   box.querySelectorAll(".amt").forEach(a=>{
@@ -233,11 +260,21 @@ function buildControls(){
       setSpend(a.dataset.id, v, a);
     });
   });
+  box.querySelectorAll(".cat").forEach(row=>{
+    const id = row.dataset.id;
+    row.addEventListener("pointerenter",()=>Sky.highlight(id,"row"));
+    row.addEventListener("pointerleave",()=>Sky.highlight(null,"row"));
+    row.addEventListener("focusin",()=>Sky.highlight(id,"row"));
+    row.addEventListener("focusout",()=>Sky.highlight(null,"row"));
+  });
 }
+function paintRange(r){ r.style.setProperty("--p", (100*(+r.value)/(+r.max)).toFixed(1)+"%"); }
 function setSpend(id, v, src){
   spend[id]=v;
   const cat = src.closest(".cat");
-  cat.querySelector("input[type=range]").value = Math.min(v, +cat.querySelector("input[type=range]").max);
+  const range = cat.querySelector("input[type=range]");
+  range.value = Math.min(v, +range.max);
+  paintRange(range);
   cat.querySelector(".amt").value = fmt$(v);
   render();
 }
@@ -246,99 +283,414 @@ function applyPreset(p){
   buildControls(); render();
 }
 
-function countUp(el, target, suffix, decimals){
-  if(reduced){ el.textContent = target.toFixed(decimals)+suffix; return; }
-  const start = performance.now(), dur = 650;
-  function tick(t){
-    const k = Math.min(1,(t-start)/dur), e = 1-Math.pow(1-k,3);
-    el.textContent = (target*e).toFixed(decimals)+suffix;
-    if(k<1) requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-}
-
-let lastRateStr = "";
 function render(){
-  const cats = DATA.categories;
-  const total = cats.reduce((s,c)=>s+spend[c.id],0);
-  const inflTax = cats.reduce((s,c)=>s+spend[c.id]*c.pct/100,0);
-  const myRate = total>0 ? inflTax/total*100 : 0;
-  const gap = myRate - DATA.headline;
+  const {cats,total,inflTax,myRate,gap} = compute();
 
-  document.getElementById("youRate").textContent = total>0 ? myRate.toFixed(2)+"%" : "—";
-  document.getElementById("headRate").textContent = DATA.headline.toFixed(1)+"%";
-  document.getElementById("gapRate").textContent = total>0 ? (gap>=0?"+":"")+gap.toFixed(2)+" pp" : "—";
+  document.getElementById("youRate").textContent = total>0 ? myRate.toFixed(2)+"%" : "Empty";
+  document.getElementById("headRate").textContent = DATA.headline.toFixed(2)+"%";
+  document.getElementById("gapRate").textContent = total>0 ? (gap>=0?"+":"\u2212")+Math.abs(gap).toFixed(2)+" pp" : "n/a";
+  const head = `<b>${DATA.headline.toFixed(2)}%</b> headline`;
   document.getElementById("gapText").innerHTML = total>0
     ? (Math.abs(gap)<0.15
-        ? "your basket tracks the average almost exactly"
-        : `your basket inflates <b>${Math.abs(gap).toFixed(2)} pp ${gap>=0?"faster":"slower"}</b> than the average household's`)
-    : "set a budget to compare";
+        ? `Your basket tracks the average almost exactly. The headline is <b>${DATA.headline.toFixed(2)}%</b>.`
+        : `Your basket inflates ${Math.abs(gap).toFixed(2)} pp ${gap>=0?"faster":"slower"} than the average household's, the ${head}.`)
+    : `Set a budget to compare with the ${head}.`;
 
-  let li = 0;
-  const P = (html)=>`<div class="pline" style="--i:${li++}">${html}</div>`;
   const lines = cats.filter(c=>spend[c.id]>0).map(c=>{
     const add = spend[c.id]*c.pct/100;
-    return P(`<div class="rline"><span class="l">${c.name.toUpperCase()}</span><span class="r">${fmt$(spend[c.id])}</span></div>
-    <div class="rline faint"><span class="l">${c.pct>=0?"+":""}${c.pct.toFixed(1)}% yr</span><span class="r">${add>=0?"+":"−"}${fmt$2(Math.abs(add))}/mo</span></div>`);
+    return `<div class="rline"><span class="l">${c.name.toUpperCase()}</span><span class="r">${fmt$(spend[c.id])}</span></div>
+    <div class="rline faint"><span class="l">${fmtPct(c.pct)} yr</span><span class="r">${add>=0?"+":"\u2212"}${fmt$2(Math.abs(add))}/mo</span></div>`;
   }).join("");
 
   const now = new Date();
   const rateStr = total>0?myRate.toFixed(2)+"%":"N/A";
   receiptEl.innerHTML = `
-    <div class="pline" style="--i:${li++}"><div class="shop">BASKET</div>
-    <div class="meta">PERSONAL CPI REGISTER 01<br>${now.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · CPI data: ${DATA.asOf}</div>
-    <div class="rule"></div></div>
-    ${lines || P('<div class="rline faint"><span class="l">— basket is empty —</span><span class="r"></span></div>')}
-    ${P('<div class="rule"></div>')}
-    ${P(`<div class="rline total"><span class="l">MONTHLY BASKET</span><span class="r">${fmt$(total)}</span></div>
-    <div class="rline total"><span class="l">INFLATION TAX</span><span class="r">${inflTax>=0?"+":"−"}${fmt$2(Math.abs(inflTax))}/mo</span></div>
-    <div class="rline faint"><span class="l">vs. same basket 12 months ago</span><span class="r">${inflTax>=0?"+":"−"}${fmt$(Math.abs(inflTax*12))}/yr</span></div>`)}
-    ${P(`<div class="rule"></div>
+    <div class="shop">BASKET</div>
+    <div class="meta">PERSONAL CPI REGISTER 01<br>PRINTED ${now.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}).toUpperCase()}<br>BLS CPI DATA MONTH: ${DATA.asOf.toUpperCase()}</div>
+    <div class="rule"></div>
+    ${lines || '<div class="rline faint"><span class="l">basket is empty</span><span class="r"></span></div>'}
+    <div class="rule"></div>
+    <div class="rline total"><span class="l">MONTHLY BASKET</span><span class="r" id="rTotal">${fmt$(total)}</span></div>
+    <div class="rline total"><span class="l">INFLATION TAX</span><span class="r" id="rTax">${inflTax>=0?"+":"\u2212"}${fmt$2(Math.abs(inflTax))}/mo</span></div>
+    <div class="rline faint"><span class="l">vs. same basket 12 months ago</span><span class="r" id="rYear">${inflTax>=0?"+":"\u2212"}${fmt$(Math.abs(inflTax*12))}/yr</span></div>
+    <div class="rule"></div>
     <div class="rline rate"><span class="l">YOUR RATE</span><span class="r" id="rateSticker">${rateStr}</span></div>
-    <div class="rline head"><span class="l">HEADLINE CPI-U</span><span class="r">${DATA.headline.toFixed(1)}%</span></div>`)}
-    ${P('<div class="barcode" role="presentation"></div><div class="thanks">PRICES CHANGE · WEIGHTS ARE YOURS<br>SOURCE: BLS.GOV CPI SERIES</div>')}`;
+    <div class="rline head"><span class="l">HEADLINE CPI-U</span><span class="r">${DATA.headline.toFixed(2)}%</span></div>
+    <div class="barcode" role="presentation"></div><div class="thanks">PRICES CHANGE. WEIGHTS ARE YOURS.<br>SOURCE: BLS.GOV CPI SERIES</div>`;
 
-  if(firstPrint){ firstPrint=false; setTimeout(()=>receiptEl.classList.remove("printing"), 1400); }
-  else if(!reduced && rateStr!==lastRateStr){
-    const s = document.getElementById("rateSticker");
-    s.classList.add("pop");
-  }
-  lastRateStr = rateStr;
-  document.getElementById("dataStamp").textContent = "CPI vintage: " + DATA.asOf;
+  const stamp = document.getElementById("dataStamp");
+  stamp.textContent = DATA.fallback
+    ? "Live data did not load. Showing " + DATA.asOf + "."
+    : "BLS price data for " + DATA.asOf;
+  stamp.classList.toggle("warn", !!DATA.fallback);
+  document.getElementById("footStamp").textContent = "CPI data month: " + DATA.asOf;
+
+  Sky.update({total,myRate,gap});
 }
 
 document.getElementById("presets").addEventListener("click",e=>{
   const b = e.target.closest("button"); if(!b) return;
-  document.querySelectorAll("#presets button").forEach(x=>x.classList.remove("on"));
-  b.classList.add("on");
+  document.querySelectorAll("#presets button").forEach(x=>{ x.classList.remove("on"); x.setAttribute("aria-pressed","false"); });
+  b.classList.add("on"); b.setAttribute("aria-pressed","true");
   applyPreset(b.dataset.p);
 });
 
-/* ---------- decode text scramble (lifted from FABLE 25 · 68-decode) ---------- */
-(function(){
-  const CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  document.querySelectorAll('.decode').forEach(el=>{
-    const text=el.dataset.text||el.textContent;
-    el.dataset.text=text; el.setAttribute('aria-label',text);
-    if(reduced){ el.textContent=text; return; }
-    const spans=[...text].map(ch=>{const s=document.createElement('span');s.className='ch';s.textContent=ch;return s;});
-    el.textContent=''; spans.forEach(s=>el.appendChild(s));
-    const run=()=>{
-      const n=text.length, locks=[]; for(let i=0;i<n;i++) locks.push(i*0.6+3+Math.random()*5);
-      const maxLock=Math.max(...locks,0); let frame=0;
-      (function tick(){
-        let done=true;
-        for(let i=0;i<n;i++){ const ch=text[i], s=spans[i];
-          if(ch===' '){s.textContent=' ';s.className='ch locked';continue;}
-          if(frame>=locks[i]){s.textContent=ch;s.className='ch locked';}
-          else{s.textContent=CHARS[Math.floor(Math.random()*CHARS.length)];s.className='ch scrambling';done=false;}
-        }
-        frame++; if(!done&&frame<=maxLock+2) setTimeout(tick,45);
-      })();
+/* ---------- the sky ----------
+   Every category you spend on is a balloon tied to one basket. Area is its share
+   of your budget, colour is how its price moved against the headline. The basket
+   settles at your rate on the ruler; the dashed line is the headline. The ruler is
+   linear and rescales so both are always in frame. */
+const Sky = (()=>{
+  const stage = document.getElementById("stage");
+  const cv = document.getElementById("sky");
+  const g = cv.getContext("2d");
+  let W=0,H=0,dpr=1,R=60,rulerX=0,anchorX=0,bandMid=0,bandH=0,groundY=0,wide=false,topPad=0;
+  let bodies=[];              // balloons and weights
+  const basket={x:0,y:0,vx:0,vy:0,w:40,h:26,ready:false};
+  const view={c:0,s:40,cT:0,sT:40,ready:false};
+  let state={total:0,myRate:0,gap:0};
+  let hiRow=null, hiSky=null, drag=null, t=0, running=false, last=0, acc=0, visible=true;
+
+  const mapY = p => bandMid - (p - view.c)*view.s;
+  const FONT = (w,s)=>`${w} ${s}px Karla, system-ui, -apple-system, "Segoe UI", sans-serif`;
+
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    if(!r.width||!r.height) return;
+    W=r.width; H=r.height; dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    wide = W>=560;
+    rulerX = W-(wide?58:46);
+    topPad = wide ? 24 : 86;
+    bandMid = H*(wide?0.69:0.71); bandH = H*(wide?0.26:0.22);
+    groundY = H-(wide?64:36);
+    R = Math.max(34, Math.min((bandMid-bandH/2-topPad)/2.75, (rulerX-(wide?150:20))*0.26, 140));
+    anchorX = wide ? Math.min(Math.max(W*0.62, Math.min(W-250, 470)), rulerX-115-R) : rulerX*0.5;
+    basket.w = Math.max(30, Math.min(66, R*0.6)); basket.h = basket.w*0.6;
+    retarget(true);
+    if(!running) settle();
+  }
+
+  function retarget(snap){
+    const {total,myRate} = state, h = DATA.headline;
+    if(total>0){
+      const lo=Math.min(myRate,h), hi=Math.max(myRate,h);
+      view.cT=(lo+hi)/2; view.sT=bandH/Math.max(2,hi-lo);
+    } else { view.cT=h; view.sT=bandH/2; }
+    if(snap||!view.ready||reduced){ view.c=view.cT; view.s=view.sT; view.ready=true; }
+
+    const active = DATA.categories.filter(c=>spend[c.id]>0);
+    const ups = active.filter(c=>c.pct>=0).sort((a,b)=>a.pct-b.pct);
+    const downs = active.filter(c=>c.pct<0).sort((a,b)=>b.pct-a.pct);
+    const seen = new Set();
+    const place = (c,kind,i,n)=>{
+      seen.add(c.id);
+      let b = bodies.find(x=>x.id===c.id);
+      const rT = Math.max(5, R*Math.sqrt(spend[c.id]/total));
+      if(!b){
+        const s = (DATA.categories.indexOf(c)*2.399)%6.283;
+        b={id:c.id,kind,x:basket.x+Math.cos(s)*8,y:basket.y+(kind==="up"?-12:basket.h+12),vx:0,vy:0,r:0,ph:s};
+        bodies.push(b);
+      }
+      b.kind=kind; b.cat=c; b.rT=rT; b.gone=false;
+      b.rank = n>1 ? i/(n-1) : 0.5;
+      b.col = catRGB(c.pct);
+      b.lum = (0.299*b.col[0]+0.587*b.col[1]+0.114*b.col[2]);
     };
-    run();
-    el.addEventListener('mouseenter',run);
+    ups.forEach((c,i)=>place(c,"up",i,ups.length));
+    downs.forEach((c,i)=>place(c,"down",i,downs.length));
+    bodies.forEach(b=>{ if(!seen.has(b.id)){ b.rT=0; b.gone=true; } });
+  }
+
+  const tether = b => b.kind==="up" ? b.r*1.1 + R*(0.3+1.35*b.rank) : b.r + R*(0.2+0.3*b.rank);
+  function basketTargetY(){ return state.total>0 ? mapY(state.myRate) : groundY-basket.h; }
+
+  function step(dt,calm){
+    t+=dt;
+    const k=Math.min(1,dt*5);
+    view.c+=(view.cT-view.c)*k; view.s+=(view.sT-view.s)*k;
+
+    if(!basket.ready){ basket.x=anchorX; basket.y=groundY-basket.h; basket.ready=true; }
+    if(drag&&drag.what==="basket"){
+      const nx=anchorX+Math.max(-50,Math.min(50,drag.x-anchorX)), ny=Math.max(topPad+R,Math.min(groundY-basket.h,drag.y));
+      basket.vx=(nx-basket.x)/dt*0.3; basket.vy=(ny-basket.y)/dt*0.3; basket.x=nx; basket.y=ny;
+    } else {
+      const sway = calm?0:Math.sin(t*0.6)*4;
+      basket.vx+=(34*(anchorX+sway-basket.x)-7*basket.vx)*dt;
+      basket.vy+=(46*(basketTargetY()-basket.y)-7.5*basket.vy)*dt;
+      basket.x+=basket.vx*dt; basket.y+=basket.vy*dt;
+    }
+
+    for(const b of bodies){
+      b.r+=(b.rT-b.r)*Math.min(1,dt*9);
+      if(drag&&drag.what===b){ b.vx=(drag.x-b.x)/dt*0.25; b.vy=(drag.y-b.y)/dt*0.25; b.x=drag.x; b.y=drag.y; continue; }
+      const wind = calm?0:Math.sin(t*0.8+b.ph)*14+Math.sin(t*0.37+b.ph*2)*8;
+      const lift = b.kind==="up" ? -(300+260*b.rank) : 620;
+      b.vx+=wind*dt; b.vy+=lift*dt;
+      const damp=Math.pow(0.04,dt); b.vx*=damp; b.vy*=damp;
+      b.x+=b.vx*dt; b.y+=b.vy*dt;
+    }
+    for(let it=0;it<4;it++){
+      for(let i=0;i<bodies.length;i++){
+        const a=bodies[i];
+        for(let j=i+1;j<bodies.length;j++){
+          const b=bodies[j]; if(a.kind!==b.kind) continue;
+          let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||0.01, min=a.r+b.r+2;
+          if(d<min){
+            const ma=a.r*a.r+1, mb=b.r*b.r+1, push=(min-d), nx=dx/d, ny=dy/d;
+            const fa = (drag&&drag.what===a)?0:(drag&&drag.what===b)?1:mb/(ma+mb);
+            a.x-=nx*push*fa; a.y-=ny*push*fa; b.x+=nx*push*(1-fa); b.y+=ny*push*(1-fa);
+          }
+        }
+      }
+      for(const b of bodies){
+        const ax=basket.x, ay=b.kind==="up"?basket.y:basket.y+basket.h;
+        let dx=b.x-ax, dy=b.y-ay, d=Math.hypot(dx,dy)||0.01, L=tether(b);
+        if(d>L){
+          const nx=dx/d, ny=dy/d; b.x=ax+nx*L; b.y=ay+ny*L;
+          const vn=b.vx*nx+b.vy*ny; if(vn>0){ b.vx-=vn*nx; b.vy-=vn*ny; }
+        }
+        if(b.kind==="up"){
+          if(b.y>basket.y-b.r*1.1-9){ b.y=basket.y-b.r*1.1-9; }
+          if(b.y<b.r+6){ b.y=b.r+6; if(b.vy<0) b.vy=0; }
+        } else if(b.y<basket.y+basket.h+b.r*0.5+3){ b.y=basket.y+basket.h+b.r*0.5+3; }
+        if(b.x<b.r+4) b.x=b.r+4;
+        if(b.x>rulerX-b.r-4) b.x=rulerX-b.r-4;
+        if(b.y>H-b.r-2) b.y=H-b.r-2;
+      }
+    }
+    bodies=bodies.filter(b=>!(b.gone&&b.r<0.6));
+  }
+
+  /* ---------- drawing ---------- */
+  function niceStep(){
+    for(const s of [0.25,0.5,1,2,5,10,20,50]) if(s*view.s>=40) return s;
+    return 100;
+  }
+  function halo(txt,x,y,fill){
+    g.lineWidth=4; g.strokeStyle="rgba(23,51,184,.85)"; g.lineJoin="round";
+    g.strokeText(txt,x,y); g.fillStyle=fill; g.fillText(txt,x,y);
+  }
+  function draw(){
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.clearRect(0,0,W,H);
+    const has = state.total>0;
+    const yH = mapY(DATA.headline), yYou = mapY(state.myRate);
+
+    // ruler
+    const st=niceStep(), pTop=view.c+(bandMid)/view.s, pBot=view.c-(H-bandMid)/view.s;
+    g.textBaseline="middle"; g.textAlign="left"; g.font=FONT(600,wide?12.5:11.5);
+    g.strokeStyle="rgba(255,255,255,.28)"; g.lineWidth=1;
+    g.beginPath(); g.moveTo(rulerX+.5,0); g.lineTo(rulerX+.5,H); g.stroke();
+    const minor=st/ (st===0.25?1:(st===2||st===20?2:5));
+    for(let p=Math.ceil(pBot/minor)*minor;p<=pTop;p+=minor){
+      const y=Math.round(mapY(p))+.5, major=Math.abs(p/st-Math.round(p/st))<1e-6;
+      g.strokeStyle=major?"rgba(255,255,255,.7)":"rgba(255,255,255,.3)";
+      g.beginPath(); g.moveTo(rulerX,y); g.lineTo(rulerX+(major?9:5),y); g.stroke();
+      if(major&&y>12&&y<H-10){
+        g.fillStyle="rgba(255,255,255,.82)";
+        const v=Math.round(p*100)/100;
+        g.fillText((v<0?"\u2212":"")+Math.abs(v)+"%",rulerX+13,y);
+      }
+    }
+
+    // ground, only meaningful when the basket is empty
+    if(!has || basket.y>groundY-basket.h-40){
+      g.fillStyle="rgba(10,20,90,.35)"; g.fillRect(0,groundY,rulerX,H-groundY);
+    }
+
+    // headline line
+    g.save(); g.setLineDash([7,6]); g.strokeStyle="#FFD84A"; g.lineWidth=2;
+    g.beginPath(); g.moveTo(0,yH); g.lineTo(rulerX,yH); g.stroke(); g.restore();
+    g.fillStyle="#FFD84A"; g.beginPath(); g.moveTo(rulerX,yH); g.lineTo(rulerX+8,yH-5); g.lineTo(rulerX+8,yH+5); g.fill();
+    const late=[], headBelow = has && yYou>yH;
+    late.push(()=>{ g.font=FONT(700,wide?14:12.5); g.textAlign="left"; g.textBaseline="alphabetic";
+      halo("Headline "+DATA.headline.toFixed(2)+"%", wide?36:16, headBelow? yH-8 : yH+(wide?19:17), "#FFD84A"); });
+
+    // your level and the gap
+    if(has){
+      const xb=rulerX-12;
+      g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(basket.x+basket.w/2+10,yYou); g.lineTo(rulerX,yYou); g.stroke();
+      g.fillStyle="#fff"; g.beginPath(); g.moveTo(rulerX,yYou); g.lineTo(rulerX+8,yYou-5); g.lineTo(rulerX+8,yYou+5); g.fill();
+      const sep=Math.abs(yYou-yH), up=yYou<yH;
+      if(sep>3){
+        g.lineWidth=2; g.strokeStyle="#fff";
+        g.beginPath(); g.moveTo(xb,yYou); g.lineTo(xb,yH); g.moveTo(xb-4,yYou); g.lineTo(xb+4,yYou); g.moveTo(xb-4,yH); g.lineTo(xb+4,yH); g.stroke();
+      }
+      late.push(()=>{
+        g.textAlign="right"; g.textBaseline="alphabetic"; g.font=FONT(700,wide?14:12.5);
+        halo("You "+state.myRate.toFixed(2)+"%", xb-10, up? yYou-8 : yYou+(wide?19:17), "#fff");
+        const gapTxt=(state.gap>=0?"+":"\u2212")+Math.abs(state.gap).toFixed(2)+" pp";
+        g.font=FONT(700,wide?15:13);
+        if(sep>=30){ g.textBaseline="middle"; halo(gapTxt, xb-10, (yYou+yH)/2, "#fff"); g.textBaseline="alphabetic"; }
+        else halo(gapTxt, xb-10, (up? yH : yYou)+ (wide?19:17) + (up?0:(wide?19:17)), "#fff");
+      });
+    }
+
+    // strings
+    g.lineWidth=1; g.strokeStyle="rgba(255,255,255,.6)";
+    for(const b of bodies){
+      if(b.r<1) continue;
+      const up=b.kind==="up";
+      const ax=basket.x+Math.max(-basket.w/2+4,Math.min(basket.w/2-4,(b.x-basket.x)*0.22)), ay=up?basket.y:basket.y+basket.h;
+      const kx=b.x, ky=up? b.y+b.r*1.1+3 : b.y-b.r*1.05;
+      const L=tether(b), d=Math.hypot(b.x-basket.x,b.y-ay), slack=Math.max(0,1-d/L);
+      g.beginPath(); g.moveTo(ax,ay);
+      g.quadraticCurveTo((ax+kx)/2+(up?0:0)+slack*30*(kx<ax?-1:1),(ay+ky)/2+slack*40,kx,ky); g.stroke();
+    }
+
+    // weights behind the basket, balloons in front of strings
+    const order=[...bodies].sort((a,b)=>b.r-a.r);
+    for(const b of order) if(b.kind==="down") drawWeight(b);
+    drawBasket();
+    for(const b of order) if(b.kind==="up") drawBalloon(b);
+    late.forEach(f=>f());
+
+    const hi = hiSky||hiRow;
+    const hb = hi && bodies.find(b=>b.id===hi&&!b.gone);
+    if(hb) drawTag(hb);
+  }
+  function ink(b){ return b.lum>150 ? "#111A4A" : "#fff"; }
+  function label(b,cy){
+    if(b.r<20) return;
+    const name=SHORT[b.id]||b.cat.name, fs=Math.max(10.5,Math.min(17,b.r*0.36));
+    g.font=FONT(700,fs); g.textAlign="center"; g.textBaseline="middle"; g.fillStyle=ink(b);
+    if(g.measureText(name).width>b.r*1.75) return;
+    const two=b.r>=32;
+    g.fillText(name,b.x,cy-(two?fs*0.5:0));
+    if(two){ g.font=FONT(500,fs*0.82); g.fillText(fmtPct(b.cat.pct),b.x,cy+fs*0.62); }
+  }
+  function ring(b,ry){
+    if((hiSky||hiRow)!==b.id) return;
+    g.strokeStyle="#fff"; g.lineWidth=3; g.beginPath(); g.ellipse(b.x,b.y,b.r+4,ry+4,0,0,6.2832); g.stroke();
+  }
+  function drawBalloon(b){
+    if(b.r<0.8) return;
+    const ry=b.r*1.1;
+    g.fillStyle=rgb(b.col);
+    g.beginPath(); g.moveTo(b.x,b.y+ry-1); g.lineTo(b.x-b.r*0.13-1.5,b.y+ry+b.r*0.12+3); g.lineTo(b.x+b.r*0.13+1.5,b.y+ry+b.r*0.12+3); g.fill();
+    g.beginPath(); g.ellipse(b.x,b.y,b.r,ry,0,0,6.2832); g.fill();
+    g.strokeStyle="rgba(17,26,74,.28)"; g.lineWidth=1; g.stroke();
+    if(b.r>7){ g.fillStyle="rgba(255,255,255,.42)"; g.beginPath(); g.ellipse(b.x-b.r*0.4,b.y-ry*0.45,b.r*0.16,ry*0.26,0.6,0,6.2832); g.fill(); }
+    label(b,b.y+b.r*0.04);
+    ring(b,ry);
+  }
+  function drawWeight(b){
+    if(b.r<0.8) return;
+    const r=b.r, x=b.x, y=b.y;
+    g.fillStyle=rgb(b.col);
+    g.beginPath();
+    g.moveTo(x-r*0.32,y-r*1.05); g.lineTo(x+r*0.32,y-r*1.05);
+    g.bezierCurveTo(x+r*0.5,y-r*0.5,x+r*1.05,y-r*0.2,x+r,y+r*0.45);
+    g.bezierCurveTo(x+r*0.95,y+r*1.05,x-r*0.95,y+r*1.05,x-r,y+r*0.45);
+    g.bezierCurveTo(x-r*1.05,y-r*0.2,x-r*0.5,y-r*0.5,x-r*0.32,y-r*1.05);
+    g.fill(); g.strokeStyle="rgba(17,26,74,.4)"; g.lineWidth=1; g.stroke();
+    g.beginPath(); g.moveTo(x-r*0.42,y-r*0.72); g.lineTo(x+r*0.42,y-r*0.72); g.stroke();
+    label(b,y+r*0.12);
+    ring(b,r*1.02);
+  }
+  function drawBasket(){
+    const w=basket.w,h=basket.h,x=basket.x,y=basket.y, bw=w*0.8;
+    g.save();
+    g.beginPath(); g.moveTo(x-w/2,y); g.lineTo(x+w/2,y); g.lineTo(x+bw/2,y+h-5); g.quadraticCurveTo(x+bw/2,y+h,x+bw/2-5,y+h);
+    g.lineTo(x-bw/2+5,y+h); g.quadraticCurveTo(x-bw/2,y+h,x-bw/2,y+h-5); g.closePath();
+    g.fillStyle="#F2C27A"; g.fill(); g.clip();
+    g.strokeStyle="rgba(122,70,18,.42)"; g.lineWidth=1.2;
+    for(let i=1;i<4;i++){ g.beginPath(); g.moveTo(x-w/2,y+h*i/4); g.lineTo(x+w/2,y+h*i/4); g.stroke(); }
+    for(let i=-3;i<=3;i++){ g.beginPath(); g.moveTo(x+i*w/7,y); g.lineTo(x+i*w/7*0.82,y+h); g.stroke(); }
+    g.restore();
+    g.fillStyle="#B9762B"; g.beginPath(); g.roundRect(x-w/2-3,y-3,w+6,6,3); g.fill();
+    if(hiSky==="__basket"){ g.strokeStyle="#fff"; g.lineWidth=2; g.beginPath(); g.roundRect(x-w/2-7,y-7,w+14,h+12,6); g.stroke(); }
+  }
+  function drawTag(b){
+    const l1=b.cat.name, l2=fmtPct(b.cat.pct)+" a year, "+fmt$(spend[b.id])+" a month";
+    g.font=FONT(700,13.5); const w1=g.measureText(l1).width; g.font=FONT(500,12.5); const w2=g.measureText(l2).width;
+    const w=Math.max(w1,w2)+22, h=44;
+    let x=Math.max(8,Math.min(rulerX-w-6,b.x-w/2)), y=b.y-b.r*1.1-h-10;
+    if(y<6) y=b.y+b.r*1.15+12;
+    g.fillStyle="#fff"; g.beginPath(); g.roundRect(x,y,w,h,8); g.fill();
+    g.textAlign="left"; g.textBaseline="alphabetic"; g.fillStyle="#111A4A";
+    g.font=FONT(700,13.5); g.fillText(l1,x+11,y+18); g.font=FONT(500,12.5); g.fillText(l2,x+11,y+35);
+  }
+
+  /* ---------- loop ---------- */
+  function frame(now){
+    if(!running) return;
+    const dt=Math.min(0.05,(now-last)/1000||0); last=now; acc+=dt;
+    while(acc>=1/120){ step(1/120,false); acc-=1/120; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  function settle(){            // reduced motion, or paused: solve the resting pose and draw it once
+    view.c=view.cT; view.s=view.sT;
+    if(!basket.ready){ basket.x=anchorX; basket.ready=true; }
+    basket.x=anchorX; basket.y=basketTargetY(); basket.vx=basket.vy=0;
+    for(let i=0;i<700;i++) step(1/120,true);
+    draw();
+  }
+  function setRunning(on){
+    on = on && !reduced && visible && !document.hidden;
+    if(on&&!running){ running=true; last=performance.now(); acc=0; requestAnimationFrame(frame); }
+    else if(!on) running=false;
+  }
+
+  /* ---------- pointer ---------- */
+  function pos(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  function hit(p){
+    const list=[...bodies].filter(b=>!b.gone).sort((a,b)=>a.r-b.r);
+    for(const b of list){ const pad=Math.max(0,14-b.r); if(Math.hypot(p.x-b.x,p.y-b.y)<=b.r*1.1+pad) return b; }
+    if(Math.abs(p.x-basket.x)<basket.w/2+10&&p.y>basket.y-10&&p.y<basket.y+basket.h+10) return "basket";
+    return null;
+  }
+  function setHiSky(id){
+    if(hiSky===id) return; hiSky=id;
+    document.querySelectorAll(".cat.hi").forEach(n=>n.classList.remove("hi"));
+    if(id&&id!=="__basket"){ const row=document.querySelector(`.cat[data-id="${id}"]`); if(row) row.classList.add("hi"); }
+    if(!running) draw();
+  }
+  cv.addEventListener("pointermove",e=>{
+    const p=pos(e);
+    if(drag){ drag.x=p.x; drag.y=p.y; drag.moved=drag.moved||Math.hypot(p.x-drag.sx,p.y-drag.sy)>6; return; }
+    const h=hit(p);
+    cv.style.cursor=h?"grab":"";
+    setHiSky(h?(h==="basket"?"__basket":h.id):null);
   });
+  cv.addEventListener("pointerdown",e=>{
+    const p=pos(e), h=hit(p); if(!h) { setHiSky(null); return; }
+    setHiSky(h==="basket"?"__basket":h.id);
+    drag={what:h,x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false,id:e.pointerId};
+    if(reduced) return;
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    cv.style.cursor="grabbing";
+  });
+  const release=e=>{
+    if(!drag) return;
+    const d=drag; drag=null; cv.style.cursor="";
+    if(e.type==="pointerup"&&!d.moved&&d.what!=="basket"){
+      const input=document.querySelector(`input[type=range][data-id="${d.what.id}"]`);
+      if(input){ input.focus({preventScroll:true}); input.closest(".cat").scrollIntoView({block:"start",behavior:reduced?"auto":"smooth"}); }
+    }
+    if(e.pointerType!=="mouse"&&d.what==="basket") setHiSky(null);
+  };
+  cv.addEventListener("pointerup",release);
+  cv.addEventListener("pointercancel",release);
+  cv.addEventListener("pointerleave",()=>{ if(!drag) setHiSky(null); });
+
+  new ResizeObserver(resize).observe(stage);
+  new IntersectionObserver(es=>{ visible=es[0].isIntersecting; setRunning(true); }).observe(stage);
+  document.addEventListener("visibilitychange",()=>setRunning(true));
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(!running&&W) draw(); });
+
+  return {
+    update(s){
+      state=s; if(!W) return;
+      retarget(false);
+      if(reduced||!running) settle();
+    },
+    highlight(id){ hiRow=id; if(!running&&W) draw(); },
+    start(){ resize(); setRunning(true); if(!running) settle(); }
+  };
 })();
 
 /* try live data.json (written by update-data.mjs), fall back to snapshot */
@@ -352,10 +704,7 @@ fetch("./data.json").then(r=>r.ok?r.json():null).then(d=>{
   }
 }).catch(()=>{}).finally(()=>{
   applyPreset("student");
-  const total = DATA.categories.reduce((s,c)=>s+spend[c.id],0);
-  const inflTax = DATA.categories.reduce((s,c)=>s+spend[c.id]*c.pct/100,0);
-  countUp(document.getElementById("youRate"), inflTax/total*100, "%", 2);
-  countUp(document.getElementById("headRate"), DATA.headline, "%", 1);
+  Sky.start();
 });
 </script>
 </body>
